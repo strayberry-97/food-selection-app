@@ -8,7 +8,13 @@ const preferencesPath = path.join(app.getPath('userData'), 'prefs.json')
 const recommenderPath = app.isPackaged
   ? path.join(process.resourcesPath, 'recommendation_engine', 'recommender.py')
   : path.join(projectRoot, 'recommendation_engine', 'recommender.py')
+const crawlerPath = app.isPackaged
+  ? path.join(process.resourcesPath, 'data_acquisition', 'yemeksepeti_crawler.py')
+  : path.join(projectRoot, 'data_acquisition', 'yemeksepeti_crawler.py')
+const pythonPath = path.join(projectRoot, '.venv', 'bin', 'python')
+
 const fs = require('fs');
+const { stdout } = require('node:process')
 
 if (!app.isPackaged) {
   require('electron-reload')(projectRoot);
@@ -19,7 +25,7 @@ if (!app.isPackaged) {
 function runPython(meals, history, declined, preferences) {
   return new Promise((resolve, reject) => {
 
-    const python = spawn('/opt/homebrew/bin/python3', [recommenderPath]);
+    const python = spawn(pythonPath, [recommenderPath]);
 
     let output = '';
     let erroroutput = '';
@@ -60,6 +66,52 @@ function runPython(meals, history, declined, preferences) {
     python.stdin.end();
 
   });
+}
+
+function handlePreviewMenu(url){
+  return new Promise((resolve, reject) => {
+    const python = spawn(pythonPath, [crawlerPath]);
+
+    let output = '';
+    let erroroutput = '';
+
+    python.stdin.on('error', (error) => {
+      console.error(`Error with stdin: ${error}`);
+      reject(error);
+    })
+
+
+    python.stdout.on('data', (data) => {
+      output += data.toString();
+    });
+
+    python.stderr.on('data', (data) => {
+      erroroutput += data.toString();
+      console.error(`Python stderr: ${data}`);
+    });
+
+    python.on('error', (error) => {
+      reject(error);
+    });
+
+    python.on('close', (code) => {
+      if (code === 0) {
+        try {
+          resolve(JSON.parse(output));
+        } catch(error) {
+          reject(error);
+        }
+      } else {
+        reject(new Error(`Python exited with code ${code}:\n${erroroutput}`))
+      }
+    });
+
+    python.stdin.write(JSON.stringify({ url }));
+      
+    python.stdin.end();
+  })
+  
+
 }
 
 function handleAddHistory(mealId, rating = null) {
@@ -248,8 +300,6 @@ function handleSavePreferences(preferences) {
   return { success: true };
 }
 
-
-
 function handleLoadPreferences() {
   if (!fs.existsSync(preferencesPath)) {
     return null;
@@ -316,6 +366,10 @@ ipcMain.handle('database:getCuisines', handleGetCuisines);
 ipcMain.handle('database:getRestaurants', handleGetRestaurants);
 
 ipcMain.handle('database:getTags', handleGetTags);
+
+ipcMain.handle('import:previewMenu', (event, url) => {
+  return handlePreviewMenu(url);
+});
 
 app.whenReady().then(() => {
 

@@ -1,3 +1,6 @@
+import json
+import sys
+
 import chompjs
 import requests
 from bs4 import BeautifulSoup
@@ -15,7 +18,6 @@ def fix_encoding(value):
 def crawl(url):
     headers = {"User-Agent": "Mozilla/5.0"}
     response = requests.get(url, headers=headers, timeout=10)
-
     response.raise_for_status()
 
     html = response.text
@@ -85,10 +87,14 @@ def crawl(url):
         }
     
 
+stdin_data = sys.stdin.read()
+data = json.loads(stdin_data)
 
-url = "https://www.yemeksepeti.com/restaurant/zg4a/beykoz"
+url = data['url']
+
+#url = "https://www.yemeksepeti.com/restaurant/zg4a/beykoz"
 #url = "https://www.yemeksepeti.com/restaurant/g2yx/maydonoz-doner-g2yx"
 
 restaurant_data = crawl(url)
 
-
+print(json.dumps(restaurant_data,  ensure_ascii=False))

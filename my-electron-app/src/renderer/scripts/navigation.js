@@ -39,10 +39,3 @@ if (databaseButton) {
         window.location.href = 'import.html';
     });
 }
-
-const previewButton = document.getElementById('previewButton');
-if (previewButton) {
-    previewButton.addEventListener('click', () => {
-        window.location.href = 'import_preview.html';
-    });
-}

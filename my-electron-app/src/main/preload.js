@@ -26,3 +26,6 @@ contextBridge.exposeInMainWorld('historyAPI', {
     declinedHistory: () => ipcRenderer.invoke('history:declinedHistory')
 })
 
+contextBridge.exposeInMainWorld('importAPI', {
+    previewMenu: (url) => ipcRenderer.invoke('import:previewMenu', url)
+});

@@ -40,11 +40,19 @@ function populate(jsonObj){
         categoryContainer.appendChild(line);
         categoryContainer.appendChild(menuCategoryItems);
         document.getElementById('menu-categories').appendChild(categoryContainer);
-        document.getElementById('subtext').innerText =`${categoryCounter} categories · Menu preview`;
     });
-        
+
+    document.getElementById('subtext').innerText =`${categoryCounter} categories · Menu preview`;
+    
 }
 
 const menuData = JSON.parse(sessionStorage.getItem('menuData'));
 
 populate(menuData);
+
+
+const importMenuButton = document.getElementById('importMenuButton');
+
+importMenuButton.addEventListener('click', async () =>{
+    await window.importAPI.save(menuData);
+})

@@ -15,6 +15,7 @@ const pythonPath = path.join(projectRoot, '.venv', 'bin', 'python')
 
 const fs = require('fs');
 const { stdout } = require('node:process')
+const { run } = require('node:test')
 
 if (!app.isPackaged) {
   require('electron-reload')(projectRoot);
@@ -311,6 +312,76 @@ function handleLoadPreferences() {
   return JSON.parse(json)
 }
 
+function handleSaveMenu(menuData){
+  const query1 = db.prepare(`
+        SELECT restaurant_id
+        FROM restaurants
+        WHERE name = ?;
+    `);
+
+  const query3 = db.prepare(`
+        SELECT meal_id
+        FROM meals
+        WHERE restaurant_id = ? and name = ? and category = ?;
+    `);
+
+  const query4 = db.prepare(`
+          INSERT INTO meals (
+            restaurant_id,
+            name,
+            description,
+            price,
+            category
+          )
+          VALUES (?, ?, ?, ?, ?);
+        `);
+
+  const query5 = db.prepare(`
+        UPDATE meals
+        SET description = ?, price = ?
+        WHERE meal_id = ?;
+    `);
+
+  const lookupResult = query1.get(menuData.restaurant_name);
+  let restaurantId;
+
+  if(lookupResult === undefined){
+    const query2 = db.prepare(`
+        INSERT INTO restaurants (name)
+        VALUES (?)
+    `);
+
+    const result = query2.run(menuData.restaurant_name);
+    restaurantId = result.lastInsertRowid;
+
+  }else{
+    restaurantId = lookupResult.restaurant_id;
+  }
+
+  menuData.menu.forEach(element => {
+      let category = element.category_name;
+      element.products.forEach(product => {
+        const productLookupResult = query3.get(restaurantId, product.name, category);
+        if(productLookupResult === undefined){
+          query4.run(restaurantId,
+                   product.name,
+                   product.description,
+                   product.price,
+                   category
+          )
+        
+        }else{
+          query5.run(product.description,
+                     product.price,
+                     productLookupResult.meal_id
+          )
+        }
+        
+      });
+    }); 
+  
+}
+
 const createWindow = () => {
   const win = new BrowserWindow({
     width: 673,
@@ -369,6 +440,10 @@ ipcMain.handle('database:getTags', handleGetTags);
 
 ipcMain.handle('import:previewMenu', (event, url) => {
   return handlePreviewMenu(url);
+});
+
+ipcMain.handle('import:saveMenu', (event, menuData) =>{
+  return handleSaveMenu(menuData);
 });
 
 app.whenReady().then(() => {

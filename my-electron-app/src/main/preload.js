@@ -27,5 +27,6 @@ contextBridge.exposeInMainWorld('historyAPI', {
 })
 
 contextBridge.exposeInMainWorld('importAPI', {
-    previewMenu: (url) => ipcRenderer.invoke('import:previewMenu', url)
+    previewMenu: (url) => ipcRenderer.invoke('import:previewMenu', url),
+    save: (menuData) => ipcRenderer.invoke('import:saveMenu', menuData)
 });

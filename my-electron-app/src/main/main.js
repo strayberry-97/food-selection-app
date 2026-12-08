@@ -319,6 +319,11 @@ function handleSaveMenu(menuData){
         WHERE name = ?;
     `);
 
+  const query2 = db.prepare(`
+          INSERT INTO restaurants (name)
+          VALUES (?)
+      `);
+
   const query3 = db.prepare(`
         SELECT meal_id
         FROM meals
@@ -342,44 +347,56 @@ function handleSaveMenu(menuData){
         WHERE meal_id = ?;
     `);
 
-  const lookupResult = query1.get(menuData.restaurant_name);
-  let restaurantId;
 
-  if(lookupResult === undefined){
-    const query2 = db.prepare(`
-        INSERT INTO restaurants (name)
-        VALUES (?)
-    `);
+  const saveMenuTransaction = db.transaction(() => {
+    const lookupResult = query1.get(menuData.restaurant_name);
+    let restaurantId;
+    let created = 0;
+    let updated = 0;
 
-    const result = query2.run(menuData.restaurant_name);
-    restaurantId = result.lastInsertRowid;
+    if(lookupResult === undefined){
+      const result = query2.run(menuData.restaurant_name);
+      restaurantId = result.lastInsertRowid;
 
-  }else{
-    restaurantId = lookupResult.restaurant_id;
-  }
+    }else{
+      restaurantId = lookupResult.restaurant_id;
+    }
 
-  menuData.menu.forEach(element => {
-      let category = element.category_name;
-      element.products.forEach(product => {
-        const productLookupResult = query3.get(restaurantId, product.name, category);
-        if(productLookupResult === undefined){
-          query4.run(restaurantId,
-                   product.name,
-                   product.description,
-                   product.price,
-                   category
-          )
-        
-        }else{
-          query5.run(product.description,
-                     product.price,
-                     productLookupResult.meal_id
-          )
-        }
-        
-      });
-    }); 
-  
+    menuData.menu.forEach(element => {
+        let category = element.category_name;
+        element.products.forEach(product => {
+          const productLookupResult = query3.get(restaurantId, product.name, category);
+          if(productLookupResult === undefined){
+            created++;
+            query4.run(restaurantId,
+                    product.name,
+                    product.description,
+                    product.price,
+                    category
+            )
+          
+          }else{
+            updated++;
+            query5.run(product.description,
+                      product.price,
+                      productLookupResult.meal_id
+            )
+          }
+          
+        });
+      }); 
+
+      return {
+        created,
+        updated, 
+        restaurant_name: menuData.restaurant_name
+      };
+    
+  })
+
+  const result = saveMenuTransaction();
+  console.log(result);
+  return result;
 }
 
 const createWindow = () => {

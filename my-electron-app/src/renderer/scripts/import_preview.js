@@ -54,5 +54,22 @@ populate(menuData);
 const importMenuButton = document.getElementById('importMenuButton');
 
 importMenuButton.addEventListener('click', async () =>{
-    await window.importAPI.save(menuData);
+    const result = await window.importAPI.save(menuData);
+    const htmlToAdd = `<div class="popup-overlay" id="popupOverlay">
+        <div class="popup" id='popup'>
+            <h1>Imported successfully</h1>
+            <p>${result.created} added</p>
+            <p>${result.updated} updated</p>
+            <button id="closePopup">return to the main screen</button>
+        </div>
+    </div>`
+
+    const window1 = document.getElementById('windowImportPreview');
+    window1.insertAdjacentHTML('afterend', htmlToAdd);
+    document.getElementById('popupOverlay').classList.add('visible');
+
+    const closePopup = document.getElementById('closePopup');
+    closePopup.addEventListener('click', () =>{
+        window.location.href = 'index.html';
+    })
 })

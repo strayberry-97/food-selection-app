@@ -11,7 +11,7 @@ declined = data['declined']
 preferences = data['preferences']
 
 for meal in meals:
-    meal['tags'] = meal['tags'].split(',')
+    meal['tags'] = meal['tags'].split(',') if meal['tags'] else []
 
 
 """

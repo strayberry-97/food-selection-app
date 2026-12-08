@@ -551,6 +551,21 @@ h1{
     box-sizing: border-box;
 }
 
+#importPreviewBody .popup{
+    background-image: url('../assets/images/kisses.jpeg');
+    color: #fff;
+}
+
+#importPreviewBody .popup p{
+    font-family: 'Silkscreen', monospace;
+    margin: 0;
+}
+
+#importPreviewBody .popup button{
+    padding: 4px;
+    width: 297px;
+}
+
 .popup-overlay.visible{
     visibility: visible;
 }

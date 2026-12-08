@@ -43,6 +43,8 @@ def crawl(url):
                 vendor_data = restaurant_details['vendorData']
                 
                 restaurant_name = fix_encoding(vendor_data['name'])
+
+                restaurant_rating = vendor_data['rating']['value']
                 
                 menu_reference = vendor_data[
                     'menu({"restaurantMenuFilter":{"expeditionType":"DELIVERY"}})'
@@ -83,6 +85,7 @@ def crawl(url):
             continue
     return {
         "restaurant_name" : restaurant_name, 
+        "restaurant_rating" : restaurant_rating,
         "menu" : menu
         }
     
@@ -91,9 +94,6 @@ stdin_data = sys.stdin.read()
 data = json.loads(stdin_data)
 
 url = data['url']
-
-#url = "https://www.yemeksepeti.com/restaurant/zg4a/beykoz"
-#url = "https://www.yemeksepeti.com/restaurant/g2yx/maydonoz-doner-g2yx"
 
 restaurant_data = crawl(url)
 

@@ -320,9 +320,21 @@ function handleSaveMenu(menuData){
     `);
 
   const query2 = db.prepare(`
-          INSERT INTO restaurants (name)
-          VALUES (?)
+          INSERT INTO restaurants (source, name, rating)
+          VALUES (?, ?, ?)
       `);
+
+  const query6 = db.prepare(`
+          SELECT rating
+          FROM restaurants
+          WHERE restaurant_id = ?;
+    `)
+
+  const query7 = db.prepare(`
+          UPDATE restaurants
+          SET rating = ?
+          WHERE restaurant_id = ?;
+    `)
 
   const query3 = db.prepare(`
         SELECT meal_id
@@ -333,12 +345,13 @@ function handleSaveMenu(menuData){
   const query4 = db.prepare(`
           INSERT INTO meals (
             restaurant_id,
+            source,
             name,
             description,
             price,
             category
           )
-          VALUES (?, ?, ?, ?, ?);
+          VALUES (?, ?, ?, ?, ?, ?);
         `);
 
   const query5 = db.prepare(`
@@ -355,11 +368,17 @@ function handleSaveMenu(menuData){
     let updated = 0;
 
     if(lookupResult === undefined){
-      const result = query2.run(menuData.restaurant_name);
+      const result = query2.run('yemeksepeti', menuData.restaurant_name, menuData.restaurant_rating);
       restaurantId = result.lastInsertRowid;
 
     }else{
       restaurantId = lookupResult.restaurant_id;
+    }
+
+    const ratingCheck = query6.get(restaurantId);
+
+    if(ratingCheck === null || ratingCheck !== menuData.restaurant_rating){
+      query7.run(menuData.restaurant_rating, restaurantId);
     }
 
     menuData.menu.forEach(element => {
@@ -369,6 +388,7 @@ function handleSaveMenu(menuData){
           if(productLookupResult === undefined){
             created++;
             query4.run(restaurantId,
+                    'yemeksepeti',
                     product.name,
                     product.description,
                     product.price,

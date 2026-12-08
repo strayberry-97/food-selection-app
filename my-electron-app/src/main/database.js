@@ -44,6 +44,7 @@ db.exec(`
         description TEXT,
         price REAL,
         category TEXT,
+        is_available INTEGER NOT NULL DEFAULT 1,
 
         FOREIGN KEY (restaurant_id)
             REFERENCES restaurants(restaurant_id)

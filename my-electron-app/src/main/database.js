@@ -45,6 +45,7 @@ db.exec(`
         price REAL,
         category TEXT,
         is_available INTEGER NOT NULL DEFAULT 1,
+        last_seen_import_id INTEGER,
 
         FOREIGN KEY (restaurant_id)
             REFERENCES restaurants(restaurant_id)
@@ -79,12 +80,21 @@ db.exec(`
     );
 
     CREATE TABLE IF NOT EXISTS declined_meals (
-    decline_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    meal_id INTEGER NOT NULL,
-    declined_at TEXT NOT NULL,
-    reason TEXT,
-    FOREIGN KEY (meal_id) REFERENCES meals(meal_id)
-);
+        decline_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meal_id INTEGER NOT NULL,
+        declined_at TEXT NOT NULL,
+        reason TEXT,
+        FOREIGN KEY (meal_id) REFERENCES meals(meal_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS import_batches (
+        import_id INTEGER PRIMARY KEY,
+        restaurant_id INTEGER NOT NULL,
+        imported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        status TEXT NOT NULL,
+        FOREIGN KEY (restaurant_id)
+            REFERENCES restaurants(restaurant_id)
+    );
 `);
 
 

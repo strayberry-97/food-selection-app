@@ -66,7 +66,6 @@ def crawl(url):
                         product = {}
 
                         item = initial_state[j["__ref"]]
-
                         product["name"] = fix_encoding(item["title"])
                         product["description"] = fix_encoding(item.get("description"))
                         product["category"] = fix_encoding(category["title"])

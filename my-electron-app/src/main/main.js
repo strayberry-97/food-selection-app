@@ -171,6 +171,7 @@ function handleGetMeals() {
                                 ON m.meal_id = mt.meal_id
                             LEFT JOIN tags t
                                 ON mt.tag_id = t.tag_id
+                            WHERE m.is_available = 1
                             GROUP BY m.meal_id;
            `);
 
@@ -303,7 +304,6 @@ function handleSavePreferences(preferences) {
 
 function handleLoadPreferences() {
   if (!fs.existsSync(preferencesPath)) {
-    return null;
   }
   const json = fs.readFileSync(
     preferencesPath,
@@ -349,35 +349,70 @@ function handleSaveMenu(menuData){
             name,
             description,
             price,
-            category
+            category,
+            is_available,
+            last_seen_import_id
           )
-          VALUES (?, ?, ?, ?, ?, ?);
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?);
         `);
 
   const query5 = db.prepare(`
         UPDATE meals
-        SET description = ?, price = ?
+        SET description = ?, price = ?, is_available=?, last_seen_import_id = ?
         WHERE meal_id = ?;
     `);
 
+  const query8 = db.prepare(`
+        INSERT INTO import_batches (restaurant_id, status)
+        VALUES (?, ?);
+    `);
+
+  const query9 = db.prepare(`
+        UPDATE import_batches
+        SET status = 'completed'
+        WHERE import_id = ?;
+    `);
+
+  const query10 = db.prepare(`
+        UPDATE import_batches
+        SET status = 'failed'
+        WHERE import_id = ?;
+    `);
+
+  const query11 = db.prepare(`
+        UPDATE meals
+        SET is_available = 0
+        WHERE restaurant_id = ? AND (
+          last_seen_import_id != ? OR
+          last_seen_import_id IS NULL
+        );
+    `);
+
+
+  const lookupResult = query1.get(menuData.restaurant_name);
+  let restaurantId;
+  let created = 0;
+  let updated = 0;
+
+  if(lookupResult === undefined){
+    const result = query2.run('yemeksepeti', menuData.restaurant_name, menuData.restaurant_rating);
+    restaurantId = result.lastInsertRowid;
+  }else{
+    restaurantId = lookupResult.restaurant_id;
+  }
+    
+  const batchImportResult = query8.run(restaurantId, 'in_progress');
+  const importId = batchImportResult.lastInsertRowid;
 
   const saveMenuTransaction = db.transaction(() => {
-    const lookupResult = query1.get(menuData.restaurant_name);
-    let restaurantId;
-    let created = 0;
-    let updated = 0;
 
-    if(lookupResult === undefined){
-      const result = query2.run('yemeksepeti', menuData.restaurant_name, menuData.restaurant_rating);
-      restaurantId = result.lastInsertRowid;
-
-    }else{
-      restaurantId = lookupResult.restaurant_id;
+    if (!Array.isArray(menuData.menu) || menuData.menu.length === 0) {
+      throw new Error('Invalid or empty menu');
     }
 
     const ratingCheck = query6.get(restaurantId);
 
-    if(ratingCheck === null || ratingCheck !== menuData.restaurant_rating){
+    if(ratingCheck === null || ratingCheck?.rating !== menuData.restaurant_rating){
       query7.run(menuData.restaurant_rating, restaurantId);
     }
 
@@ -390,21 +425,29 @@ function handleSaveMenu(menuData){
             query4.run(restaurantId,
                     'yemeksepeti',
                     product.name,
-                    product.description,
+                    product.description ?? null,
                     product.price,
-                    category
+                    category,
+                    product.is_available ? 1 : 0,
+                    importId
             )
           
           }else{
             updated++;
-            query5.run(product.description,
+            query5.run(product.description ?? null,
                       product.price,
+                      product.is_available ? 1 : 0,
+                      importId,
                       productLookupResult.meal_id
             )
           }
           
         });
       }); 
+
+      query9.run(importId);
+
+      query11.run(restaurantId, importId);
 
       return {
         created,
@@ -414,9 +457,17 @@ function handleSaveMenu(menuData){
     
   })
 
-  const result = saveMenuTransaction();
-  console.log(result);
-  return result;
+  
+  try{
+      const result = saveMenuTransaction();
+      console.log(result);
+      return result;
+  } catch (error) {
+      query10.run(importId);
+      console.error('Menu import failed:', error);
+      throw error;
+  }
+  
 }
 
 const createWindow = () => {
